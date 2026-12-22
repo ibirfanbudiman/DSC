@@ -1,0 +1,8 @@
+{
+  "name": "@dsc/mybos-system-settings",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MyBOS system settings and data source navigation plugin for NocoBase 2.2.x",
+  "main": "lib/index.js",
+  "license": "UNLICENSED"
+}

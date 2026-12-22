@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dsc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mybos}
+      POSTGRES_USER: ${POSTGRES_USER:-mybos_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mybos_app} -d ${POSTGRES_DB:-mybos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mybos-app:
+    image: nocobase/nocobase:latest-full
+    container_name: dsc-mybos-app
+    restart: unless-stopped
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_KEY: ${MYBOS_APP_KEY:-replace-with-a-long-random-key}
+      ENCRYPTION_FIELD_KEY: ${MYBOS_ENCRYPTION_FIELD_KEY:-replace-with-another-long-random-key}
+      DB_DIALECT: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-mybos}
+      DB_USER: ${POSTGRES_USER:-mybos_app}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+    ports:
+      - "${MYBOS_PORT:-13000}:80"
+    volumes:
+      - mybos_storage:/app/nocobase/storage
+
+  mybos-api:
+    build:
+      context: ./api-service
+    container_name: dsc-mybos-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      API_PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-mybos}
+      DB_USER: ${POSTGRES_USER:-mybos_app}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+    ports:
+      - "${API_PORT:-3000}:3000"
+
+volumes:
+  postgres_data:
+  mybos_storage:
